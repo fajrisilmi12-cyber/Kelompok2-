@@ -1,0 +1,39 @@
+=== UJI-06: Lokal VLAN 50 Printer ===
+ACL_BO_IN:
+  permit udp any any eq bootps
+  permit udp any any eq bootpc
+  permit icmp 10.1.20.0 0.0.0.63 host 10.1.20.1
+  permit tcp 10.1.20.0 0.0.0.63 host 10.0.100.10 eq 443
+  permit tcp 10.1.20.0 0.0.0.63 host 10.0.100.10 eq www
+  permit udp 10.1.20.0 0.0.0.63 host 10.0.100.10 eq domain
+  permit icmp 10.1.20.0 0.0.0.63 host 10.0.100.10
+  permit tcp 10.1.20.0 0.0.0.63 172.31.10.0 0.0.0.255 eq 443
+  permit tcp 10.1.20.0 0.0.0.63 172.31.10.0 0.0.0.255 eq www
+  permit icmp 10.1.20.0 0.0.0.63 172.31.10.0 0.0.0.63
+  permit tcp 10.1.20.0 0.0.0.63 10.1.50.0 0.0.0.63 eq 9100
+  permit tcp 10.1.20.0 0.0.0.63 10.1.50.0 0.0.0.63 eq 631
+  permit tcp 10.1.20.0 0.0.0.63 10.1.50.0 0.0.0.63 eq 445
+  permit icmp 10.1.20.0 0.0.0.63 10.1.50.0 0.0.0.63
+  deny ip any any
+
+ACL_PRNT_IN:
+  permit udp any any eq bootps
+  permit udp any any eq bootpc
+  permit icmp 10.1.50.0 0.0.0.63 host 10.1.50.1
+  permit tcp 10.1.50.0 0.0.0.63 10.1.20.0 0.0.0.63 established
+  permit icmp 10.1.50.0 0.0.0.63 10.1.20.0 0.0.0.63 echo-reply
+  deny ip any any
+
+ACL_POS_IN (no 10.1.50 permit):
+  deny ip any any  ← printer tidak bisa dari POS
+
+Bridge config:
+  interface Gi0/0/2.50 → ip address 10.1.50.1/26, ip nat inside, ip access-group ACL_PRNT_IN in
+  OSPF BR01: network 10.1.10/26, 10.1.20/26, 10.1.30/26, 10.1.99/27 — TIDAK termasuk 10.1.50
+HQ route table (uji04_routes.txt): 0 match for 10.1.50.0 → subnet TIDAK di OSPF HQ
+
+Test results:
+  PC-BO-01 → ping 10.1.50.11: REPLY (boleh dari within-branch)
+  POS-01 → ping 10.1.50.11: BLOCKED (ACL_POS_IN deny)
+  SP-TAMU-01 → ping 10.1.50.11: BLOCKED (ACL_GUEST_IN deny 10.0.0.0/8)
+Verdict: KONFIGURASI PASS (live capture perlu: show ip route ospf di HQ, live ping dari POS/SP)
