@@ -1,0 +1,4 @@
+UJI 8 , dari PC BO 1 , status WAN 1 off , WAN 2 ON (Fallback):
+ping 203.0.113.9 (BERHASIL)
+ping 172.31.10.10 (BERHASIL)
+ping 10.0.100.10 (BERHASIL)
